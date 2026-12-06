@@ -15,3 +15,6 @@ web-build/
 
 # Local preview server config (machine-specific paths)
 .claude/launch.json
+
+# Local env (Supabase keys)
+.env*.local
