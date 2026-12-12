@@ -1,6 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { Platform } from 'react-native';
 
 import type { SyncedTable } from '../db/schema';
 import type { PulledRow, Remote, RemoteRow } from '../sync/engine';
@@ -8,9 +9,16 @@ import type { PulledRow, Remote, RemoteRow } from '../sync/engine';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
+/**
+ * Web pages are pre-rendered in Node at build time, where there is no
+ * browser storage for the session. Skip the client there; the browser
+ * creates it when the page loads.
+ */
+const isServerRender = Platform.OS === 'web' && typeof window === 'undefined';
+
 /** Null when the env vars are missing: the app still works fully offline. */
 export const supabase: SupabaseClient | null =
-  url && anonKey
+  url && anonKey && !isServerRender
     ? createClient(url, anonKey, {
         auth: {
           storage: AsyncStorage,

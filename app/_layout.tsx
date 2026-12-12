@@ -1,20 +1,14 @@
-import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import migrations from '../drizzle/migrations';
-import { db } from '../src/db/client';
-import { startSync } from '../src/sync/runner';
+import { useDataReady } from '../src/data';
 import { Screen, Text } from '../src/ui/components';
 
 export default function RootLayout() {
-  const { success, error } = useMigrations(db, migrations);
-
-  // Sync starts only once the local database is ready.
-  useEffect(() => (success ? startSync() : undefined), [success]);
+  // Phone: opens SQLite, then starts sync. Web: signs in and loads from Supabase.
+  const { ready, error } = useDataReady();
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -25,7 +19,7 @@ export default function RootLayout() {
             <Text variant="title">Something went wrong opening your data.</Text>
             <Text tone="textMuted">{error.message}</Text>
           </Screen>
-        ) : success ? (
+        ) : ready ? (
           <Stack screenOptions={{ headerShown: false }} />
         ) : null}
       </SafeAreaProvider>
