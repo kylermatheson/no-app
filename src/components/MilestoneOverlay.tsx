@@ -1,169 +1,128 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Share,
-  Platform,
-  useWindowDimensions,
-} from 'react-native';
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-  Easing,
-} from 'react-native-reanimated';
-import ConfettiCannon from 'react-native-confetti-cannon';
-import ViewShot, { type ViewShotRef } from 'react-native-view-shot';
-import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../constants/noLogAnimation';
-import type { BloomPhase } from './BloomOverlay';
+"use client";
 
-const MILESTONES = new Set([1, 10, 50, 100, 500, 1000, 10000]);
+import { useMemo, useState } from "react";
+import { milestoneHeadline } from "@/lib/milestones";
 
-export function isMilestoneCount(n: number): boolean {
-  return MILESTONES.has(n);
+type Props = { count: number; onClose: () => void };
+
+const CONFETTI_COLORS = ["#ffffff", "#d7ecf6", "#1a2b33", "#a9d2e6"];
+
+/** Deterministic pseudo-random so the burst looks the same on every render. */
+function seeded(i: number) {
+  const x = Math.sin(i * 9301 + 49297) * 233280;
+  return x - Math.floor(x);
 }
 
-type Props = {
-  phase: BloomPhase;
-  lifetimeCount: number;
-  onDismiss: () => void;
-};
+async function renderCard(count: number, headline: string): Promise<Blob | null> {
+  const size = 1080;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#5BA3C7";
+  ctx.fillRect(0, 0, size, size);
+  for (let r = 3; r >= 1; r--) {
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2 - 60, 150 + r * 70, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${0.05 * (4 - r)})`;
+    ctx.fill();
+  }
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.font = "bold 220px Georgia, serif";
+  ctx.fillText(count.toLocaleString(), size / 2, size / 2 + 10);
+  ctx.font = "44px Georgia, serif";
+  const words = headline.split(" ");
+  const lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    const next = line ? `${line} ${w}` : w;
+    if (ctx.measureText(next).width > size - 200 && line) {
+      lines.push(line);
+      line = w;
+    } else line = next;
+  }
+  if (line) lines.push(line);
+  lines.forEach((l, i) => ctx.fillText(l, size / 2, size / 2 + 150 + i * 58));
+  ctx.font = "bold 40px Georgia, serif";
+  ctx.globalAlpha = 0.75;
+  ctx.fillText("No.", size / 2, size - 80);
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+}
 
-export default function MilestoneOverlay({ phase, lifetimeCount, onDismiss }: Props) {
-  const { width, height } = useWindowDimensions();
-  const opacity = useSharedValue(0);
-  const confettiRef = useRef<ConfettiCannon>(null);
-  const viewShotRef = useRef<ViewShotRef>(null);
+export default function MilestoneOverlay({ count, onClose }: Props) {
+  const headline = milestoneHeadline(count);
+  const [note, setNote] = useState<string | null>(null);
 
-  const visible = phase === 'CELEBRATE';
+  const pieces = useMemo(
+    () =>
+      Array.from({ length: 90 }, (_, i) => ({
+        left: `${seeded(i) * 100}%`,
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        style: {
+          "--drift": `${(seeded(i + 100) - 0.5) * 200}px`,
+          "--spin": `${seeded(i + 200) * 900}deg`,
+          "--dur": `${2.2 + seeded(i + 300) * 1.6}s`,
+          "--delay": `${seeded(i + 400) * 0.5}s`,
+        } as React.CSSProperties,
+      })),
+    [],
+  );
 
-  useEffect(() => {
-    if (visible) {
-      opacity.value = withTiming(1, { duration: 500, easing: Easing.out(Easing.quad) });
-      // Short delay so confetti fires after fade-in starts
-      const t = setTimeout(() => confettiRef.current?.start(), 100);
-      return () => clearTimeout(t);
-    } else {
-      opacity.value = 0;
-    }
-  }, [visible]);
-
-  const animStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
-
-  const headline =
-    lifetimeCount === 1
-      ? 'Your first No.'
-      : `${lifetimeCount.toLocaleString()} moments you chose differently.`;
-
-  async function handleShare() {
+  async function share() {
+    setNote(null);
+    const blob = await renderCard(count, headline);
+    if (!blob) return;
+    const file = new File([blob], `no-${count}.png`, { type: "image/png" });
     try {
-      if (viewShotRef.current?.capture) {
-        const uri = await viewShotRef.current.capture();
-        await Share.share({ url: uri, message: headline });
-      } else {
-        await Share.share({ message: headline });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text: headline });
+        return;
       }
     } catch {
-      // user cancelled or share unavailable — silently ignore
+      return; // share sheet dismissed
     }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    URL.revokeObjectURL(url);
+    setNote("Saved as an image.");
   }
 
-  if (!visible) return null;
-
   return (
-    <Animated.View
-      style={[styles.overlay, animStyle]}
-      pointerEvents={visible ? 'box-none' : 'none'}
-    >
-      {/* Confetti burst — fires once from top center */}
-      <ConfettiCannon
-        ref={confettiRef}
-        count={120}
-        origin={{ x: width / 2, y: -20 }}
-        autoStart={false}
-        fadeOut
-        fallSpeed={2500}
-        explosionSpeed={350}
-      />
-
-      {/* Shareable card area captured by ViewShot */}
-      <ViewShot
-        ref={viewShotRef}
-        style={styles.card}
-        options={{ format: 'png', quality: 1 }}
+    <div className="fade-in fixed inset-0 z-30 flex flex-col items-center justify-center overflow-hidden px-8 text-center text-white">
+      <div className="pointer-events-none absolute inset-0" aria-hidden>
+        {pieces.map((p, i) => (
+          <span key={i} className="confetti" style={{ left: p.left, background: p.color, ...p.style }} />
+        ))}
+      </div>
+      <p className="text-sm uppercase tracking-[0.3em] text-white/70">Milestone</p>
+      <p className="mt-4 text-[96px] font-bold leading-none">{count.toLocaleString()}</p>
+      <h2 className="mt-6 max-w-sm text-3xl leading-snug">{headline}</h2>
+      <div className="mt-12 flex flex-col items-center gap-3">
+        <button
+          type="button"
+          onClick={share}
+          className="rounded-full border border-white/70 px-7 py-3 text-base tracking-wide transition hover:bg-white/10"
+        >
+          Share this moment
+        </button>
+        {note && <p className="text-sm text-white/80">{note}</p>}
+      </div>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        className="absolute right-5 top-5 rounded-full p-3 text-white/70 transition hover:text-white"
+        style={{ top: "max(1.25rem, env(safe-area-inset-top))" }}
       >
-        <View style={styles.cardInner}>
-          <Text style={styles.headline}>{headline}</Text>
-        </View>
-      </ViewShot>
-
-      {/* Action row */}
-      <View style={styles.actions}>
-        <TouchableOpacity onPress={handleShare} style={styles.shareBtn} activeOpacity={0.7}>
-          <Ionicons name="share-outline" size={22} color={COLORS.BREATH_TEXT_ON_BLUE} />
-          <Text style={styles.shareLabel}>Share</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Dismiss */}
-      <TouchableOpacity onPress={onDismiss} style={styles.closeBtn} activeOpacity={0.7}>
-        <Ionicons name="close" size={24} color="rgba(255,255,255,0.6)" />
-      </TouchableOpacity>
-    </Animated.View>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
   );
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Platform.select({ web: { zIndex: 30 } as any, default: { zIndex: 30 } }),
-  },
-  card: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
-    paddingVertical: 24,
-  },
-  cardInner: {
-    alignItems: 'center',
-    backgroundColor: 'transparent',
-  },
-  headline: {
-    fontSize: 32,
-    fontWeight: '900',
-    color: COLORS.BREATH_TEXT_ON_BLUE,
-    textAlign: 'center',
-    lineHeight: 40,
-  },
-  actions: {
-    marginTop: 32,
-    alignItems: 'center',
-  },
-  shareBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 24,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.6)',
-    borderRadius: 32,
-  },
-  shareLabel: {
-    color: COLORS.BREATH_TEXT_ON_BLUE,
-    fontSize: 15,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-  },
-  closeBtn: {
-    position: 'absolute',
-    top: 56,
-    right: 24,
-    padding: 8,
-  },
-});

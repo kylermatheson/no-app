@@ -1,37 +1,27 @@
 {
   "name": "no-app",
-  "version": "1.0.0",
-  "main": "index.ts",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
   "dependencies": {
-    "@expo/metro-runtime": "~56.0.13",
-    "@expo/vector-icons": "^15.0.2",
-    "@react-native-async-storage/async-storage": "^3.1.1",
-    "@supabase/supabase-js": "^2.106.2",
-    "expo": "~56.0.8",
-    "expo-background-fetch": "^56.0.16",
-    "expo-haptics": "^56.0.3",
-    "expo-notifications": "^56.0.15",
-    "expo-status-bar": "~56.0.4",
-    "expo-task-manager": "^56.0.16",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "react-native": "0.85.3",
-    "react-native-confetti-cannon": "^1.5.2",
-    "react-native-gesture-handler": "^3.0.0",
-    "react-native-reanimated": "^4.4.0",
-    "react-native-view-shot": "5.1.0",
-    "react-native-web": "^0.21.2"
+    "@supabase/supabase-js": "^2.120.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/react": "~19.2.2",
-    "babel-preset-expo": "^56.0.14",
-    "typescript": "~6.0.3"
-  },
-  "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web"
-  },
-  "private": true
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
 }
