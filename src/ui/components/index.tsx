@@ -9,7 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useColors } from '../theme';
-import { radius, space, type, type ColorToken, type TypeToken } from '../tokens';
+import { font, radius, space, type, type ColorToken, type TypeToken } from '../tokens';
 
 // ── Text ───────────────────────────────────────────────────────────────────
 
@@ -17,7 +17,9 @@ type TextProps = RNTextProps & { variant?: TypeToken; tone?: ColorToken };
 
 export function Text({ variant = 'body', tone = 'text', style, ...rest }: TextProps) {
   const c = useColors();
-  return <RNText style={[type[variant], { color: c[tone] }, style]} {...rest} />;
+  return (
+    <RNText style={[type[variant], { color: c[tone], fontFamily: font.family }, style]} {...rest} />
+  );
 }
 
 // ── Screen ─────────────────────────────────────────────────────────────────
@@ -72,12 +74,14 @@ type ScaleProps = {
   onPick: (value: number) => void;
   lowLabel?: string;
   highLabel?: string;
-  /** Height of the tallest target; targets grow from 40% to 100% of it. */
+  /** Height of the tallest target; the shortest is 44 pt, the minimum touch target. */
   maxHeight?: number;
 };
 
+const MIN_TARGET = 44;
+
 /** Ten targets that get taller from 1 to 10. One tap picks a value. */
-export function Scale({ onPick, lowLabel, highLabel, maxHeight = 72 }: ScaleProps) {
+export function Scale({ onPick, lowLabel, highLabel, maxHeight = 88 }: ScaleProps) {
   const c = useColors();
   const values = Array.from({ length: 10 }, (_, i) => i + 1);
   return (
@@ -92,7 +96,7 @@ export function Scale({ onPick, lowLabel, highLabel, maxHeight = 72 }: ScaleProp
             onPress={() => onPick(n)}
             style={({ pressed }) => ({
               flex: 1,
-              height: maxHeight * (0.4 + 0.6 * ((n - 1) / 9)),
+              height: MIN_TARGET + (maxHeight - MIN_TARGET) * ((n - 1) / 9),
               borderRadius: radius.sm,
               backgroundColor: pressed ? c.accent : c.accentSoft,
               justifyContent: 'flex-end',

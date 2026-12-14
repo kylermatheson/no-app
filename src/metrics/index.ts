@@ -113,6 +113,16 @@ export function openRecovery<T extends SlipEvent>(slips: readonly T[]): T | null
 }
 
 /**
+ * Minutes since the newest open slip, i.e. the recovery time that tapping
+ * "I'm grounded" at `now` would record. Null when no clock is open.
+ */
+export function openRecoveryMinutes(slips: readonly SlipEvent[], now: Date): number | null {
+  const open = openRecovery(slips);
+  if (!open) return null;
+  return Math.max(0, (now.getTime() - ms(open.loggedAt)) / 60_000);
+}
+
+/**
  * Median recovery time per 4-week period, oldest first, ending at `now`.
  * Periods with no closed slips are null.
  */

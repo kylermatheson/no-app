@@ -23,6 +23,7 @@ export const color = {
     onAccent: palette.white,
     border: '#D5E2E9',
   },
+  /** Dark mode is on hold (spec): kept so it's a theme swap later. */
   dark: {
     background: '#0F1A20',
     surface: '#17252D',
@@ -42,6 +43,9 @@ export const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
 export const radius = { sm: 8, md: 12, lg: 20, pill: 999 } as const;
 
+/** Georgia everywhere (spec P0-1). iOS and every desktop browser ship it. */
+export const font = { family: 'Georgia' } as const;
+
 export const type = {
   display: { fontSize: 56, lineHeight: 64, fontWeight: '600' },
   title: { fontSize: 28, lineHeight: 34, fontWeight: '600' },
@@ -51,14 +55,3 @@ export const type = {
 } as const;
 
 export type TypeToken = keyof typeof type;
-
-/** Interaction timings (ms). The log-urge sequence reads from here. */
-export const motion = {
-  holdToLog: 1500,
-  bloomIn: 700,
-  bloomDwell: 1500,
-  bloomOut: 600,
-  /** How long the intensity scale waits for a tap before fading out. */
-  intensityWindow: 4000,
-  fade: 250,
-} as const;
