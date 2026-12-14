@@ -13,14 +13,33 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <StatusBar style="auto" />
+        <StatusBar style="dark" />
         {error ? (
           <Screen>
             <Text variant="title">Something went wrong opening your data.</Text>
             <Text tone="textMuted">{error.message}</Text>
           </Screen>
         ) : ready ? (
-          <Stack screenOptions={{ headerShown: false }} />
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(tabs)" />
+            {/* Overlays sit above the tabs, never tabs of their own. */}
+            <Stack.Screen
+              name="intensity"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'fade',
+                gestureEnabled: false,
+              }}
+            />
+            <Stack.Screen
+              name="slip"
+              options={{
+                presentation: 'transparentModal',
+                animation: 'fade',
+                contentStyle: { backgroundColor: 'transparent' },
+              }}
+            />
+          </Stack>
         ) : null}
       </SafeAreaProvider>
     </GestureHandlerRootView>

@@ -6,6 +6,7 @@ import {
   lifeRatingTrend,
   median,
   openRecovery,
+  openRecoveryMinutes,
   recoveryDurations,
   recoveryMedianByPeriod,
   urgesHandled,
@@ -78,6 +79,14 @@ describe('recovery', () => {
   it('finds the open clock', () => {
     expect(openRecovery(slips)?.id).toBe('c');
     expect(openRecovery([])).toBeNull();
+  });
+
+  it('measures the open clock up to now', () => {
+    expect(openRecoveryMinutes(slips, NOW)).toBe(24 * 60);
+    expect(openRecoveryMinutes([], NOW)).toBeNull();
+    expect(openRecoveryMinutes([{ id: 'x', loggedAt: daysAgo(-1), recoveredAt: null }], NOW)).toBe(
+      0,
+    );
   });
 
   it('takes the median per 4-week period', () => {
