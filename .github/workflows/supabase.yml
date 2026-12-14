@@ -1,0 +1,58 @@
+name: Supabase migrations
+
+# Applies supabase/migrations/* to the hosted project.
+# - Pull requests: dry run, so you can see what would be applied.
+# - Push to main: applies new migrations for real.
+#
+# Needs one repo secret (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL  the "Session pooler" connection string, with the database
+#                    password filled in (Supabase dashboard → Connect).
+#                    GitHub runners are IPv4-only and the direct database host
+#                    is IPv6-only, so the pooler URL is required.
+# Without it, pull requests skip this check with a warning; main fails.
+
+on:
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/supabase.yml']
+  push:
+    branches: [main]
+    paths: ['supabase/**', '.github/workflows/supabase.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: supabase-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Check secrets
+        id: secrets
+        run: |
+          if [ -n "$SUPABASE_DB_URL" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "::warning::SUPABASE_DB_URL is not set; skipping the migration dry run."
+          else
+            echo "::error::SUPABASE_DB_URL is not set; can't apply migrations."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ready
+
+      - uses: supabase/setup-cli@v1
+        if: steps.secrets.outputs.ready
+        with:
+          version: 3.6.0
+
+      - name: Dry run
+        if: steps.secrets.outputs.ready && github.event_name == 'pull_request'
+        run: supabase db push --remote="$SUPABASE_DB_URL" --dry-run
+
+      - name: Apply migrations
+        if: steps.secrets.outputs.ready && github.event_name != 'pull_request'
+        run: supabase db push --remote="$SUPABASE_DB_URL"

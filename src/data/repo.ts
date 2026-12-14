@@ -3,6 +3,7 @@ import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 import * as schema from '../db/schema';
 import { lifeRatings, outbox, slips, urges, type SyncedTable } from '../db/schema';
+import { assertScore } from './validation';
 
 /**
  * The only way screens read or write data. Every write lands on the phone
@@ -19,13 +20,7 @@ export type RepoDeps = {
   getUserId?: () => string | null;
 };
 
-export class ValidationError extends Error {}
-
-function assertScore(n: number, label: string) {
-  if (!Number.isInteger(n) || n < 1 || n > 10) {
-    throw new ValidationError(`${label} must be a whole number from 1 to 10, got ${n}`);
-  }
-}
+export { ValidationError } from './validation';
 
 export function createRepo(db: Db, deps: RepoDeps) {
   const now = deps.now ?? (() => new Date());

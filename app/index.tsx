@@ -1,7 +1,6 @@
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { View } from 'react-native';
 
-import { repo } from '../src/data';
+import { useLifeRatings, useUrges } from '../src/data';
 import { lifeRatingHeadline, urgesHandled } from '../src/metrics';
 import { useSyncState } from '../src/sync/session';
 import { Screen, Text } from '../src/ui/components';
@@ -13,8 +12,8 @@ import { space } from '../src/ui/tokens';
  * are wired end to end. The hold-to-log interaction arrives in M1 (NO-36).
  */
 export default function Home() {
-  const { data: urges } = useLiveQuery(repo.urges());
-  const { data: ratings } = useLiveQuery(repo.lifeRatings());
+  const urges = useUrges();
+  const ratings = useLifeRatings();
   const status = useSyncState((s) => s.status);
 
   const count = urgesHandled(urges);
