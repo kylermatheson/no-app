@@ -13,7 +13,7 @@ PRD: <https://claude.ai/artifact/FASQGuybbDuj4dgeBcXUNH> · Backlog: Linear proj
 
 ## Stack
 
-Expo SDK 56 · React Native 0.85 · TypeScript (strict) · expo-router · expo-sqlite + Drizzle (on-phone copy and sync queue) · Supabase (anonymous auth, row-level security) · Zustand · Jest
+Expo SDK 58 · React Native 0.88 · TypeScript (strict) · expo-router · expo-sqlite + Drizzle (on-phone copy and sync queue) · Supabase (anonymous auth, row-level security) · Zustand · Jest
 
 ## Run it
 
