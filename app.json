@@ -5,9 +5,10 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "com.kylermatheson.noapp"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,21 +20,11 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png",
       "bundler": "metro",
       "output": "single",
-      "name": "No",
-      "shortName": "No",
-      "description": "Every time you say no, it counts.",
-      "themeColor": "#0D0D1A",
-      "backgroundColor": "#0D0D1A",
-      "display": "standalone",
-      "orientation": "portrait",
-      "scope": "/no-app/",
-      "startUrl": "/no-app/"
+      "favicon": "./assets/favicon.png"
     },
-    "experiments": {
-      "baseUrl": "/no-app"
-    }
+    "plugins": ["expo-router", "expo-sqlite", "expo-sharing"],
+    "scheme": "noapp"
   }
 }
